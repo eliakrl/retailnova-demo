@@ -863,8 +863,19 @@ async function init() {
   document.getElementById("counter-n").textContent = "0";
 
   try {
-    const res = await fetch(`${API}/api/products?limit=24`);
-    const { products } = await res.json();
+    const [wRes, mRes] = await Promise.all([
+      fetch(`${API}/api/products?limit=24&cat=women`),
+      fetch(`${API}/api/products?limit=24&cat=men`),
+    ]);
+    const { products: women } = await wRes.json();
+    const { products: men }   = await mRes.json();
+    // Interleave: w m w m … so the grid feels mixed rather than two blocks
+    const products = [];
+    const len = Math.max(women.length, men.length);
+    for (let i = 0; i < len; i++) {
+      if (women[i]) products.push(women[i]);
+      if (men[i])   products.push(men[i]);
+    }
     state.products = products;
     // Update hero meta count
     const meta = document.querySelector(".hero__meta span");
