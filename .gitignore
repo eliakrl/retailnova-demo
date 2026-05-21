@@ -1,0 +1,35 @@
+# Data (Kaggle downloads — large, never commit)
+data/
+*.csv
+*.h5
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+.eggs/
+
+# Models / embeddings cache
+*.npy
+*.npz
+sentence_transformers_cache/
+.cache/
+
+# SQLite output (generated artifact — committed separately when ready)
+*.db
+*.sqlite
+
+# Cloudflare
+.wrangler/
+node_modules/
+
+# macOS
+.DS_Store
+
+# Environment
+.env
+.env.local
