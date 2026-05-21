@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RETAILNOVA — Find your edit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  /* =========================================================
+     RETAILNOVA — Design tokens
+     ========================================================= */
+  :root {
+    --paper:       #F6F2EA;   /* warm white background        */
+    --paper-2:     #EFEADF;   /* slightly deeper paper        */
+    --ink:         #1A1714;   /* primary text / black         */
+    --ink-2:       #3A332C;   /* secondary deep               */
+    --muted:       #8A847C;   /* meta, captions               */
+    --hairline:    #E5DFD3;   /* dividers / borders           */
+    --accent:      #B85742;   /* terracotta — single accent   */
+    --accent-ink:  #8E3F2E;   /* hover/pressed accent         */
+
+    /* Garment swatch palette (placeholder product colors)    */
+    --sw-bone:     #E6DECC;
+    --sw-ivory:    #ECE4D2;
+    --sw-sand:     #D2C0A2;
+    --sw-camel:    #B59574;
+    --sw-stone:    #B0A99C;
+    --sw-oatmeal:  #C4B89E;
+    --sw-sage:     #9CA690;
+    --sw-olive:    #7E7A55;
+    --sw-slate:    #5E6063;
+    --sw-charcoal: #3B3733;
+    --sw-espresso: #3F2E22;
+    --sw-rust:     #A85A40;
+    --sw-clay:     #C58B6C;
+    --sw-ash:      #A6A097;
+    --sw-natural:  #C9B894;
+    --sw-wax:      #E9D8A8;
+
+    /* Spacing — 4-based scale */
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px;
+    --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+    --s-9: 96px; --s-10: 128px;
+
+    /* Type scale */
+    --t-meta:   11px;
+    --t-body:   14px;
+    --t-base:   16px;
+    --t-lead:   18px;
+    --t-h3:     22px;
+    --t-h2:     34px;
+    --t-h1:     56px;
+    --t-display:72px;
+
+    --radius: 0px;
+    --transition: 240ms cubic-bezier(.4,.0,.2,1);
+  }
+
+  /* =========================================================
+     Reset + base
+     ========================================================= */
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--t-base);
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    padding-bottom: 88px; /* leave room for sticky bar */
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  img, svg { display: block; max-width: 100%; }
+
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: var(--t-meta); letter-spacing: 0.04em; }
+  .serif-italic { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+  /* =========================================================
+     Top navigation
+     ========================================================= */
+  .nav {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in oklab, var(--paper) 92%, transparent);
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .nav__row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: var(--s-4) var(--s-5);
+    gap: var(--s-4);
+  }
+  .nav__left  { justify-self: start; display: flex; align-items: center; gap: var(--s-3); }
+  .nav__brand { font-weight: 600; letter-spacing: 0.08em; font-size: 15px; }
+  .nav__brand span { color: var(--accent); }
+  .nav__right { justify-self: end; }
+  .nav__menu {
+    width: 22px; height: 22px; display: grid; place-content: center;
+    color: var(--ink);
+  }
+  .nav__menu svg { width: 18px; height: 18px; }
+
+  .counter {
+    display: inline-flex; align-items: center; gap: var(--s-2);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 6px 12px 6px 10px;
+    background: var(--paper);
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: var(--t-meta);
+    letter-spacing: 0.04em;
+    transition: border-color var(--transition), color var(--transition);
+  }
+  .counter[data-state="full"] { border-color: var(--accent); color: var(--accent); }
+  .counter__dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted);
+    transition: background var(--transition);
+  }
+  .counter[data-state="active"] .counter__dot { background: var(--ink); }
+  .counter[data-state="full"]   .counter__dot { background: var(--accent); }
+
+  /* Category chips */
+  .chips {
+    display: flex; gap: var(--s-2);
+    padding: 0 var(--s-5) var(--s-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--ink-2);
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip:hover { border-color: var(--ink); }
+
+  /* =========================================================
+     Hero
+     ========================================================= */
+  .hero {
+    padding: var(--s-7) var(--s-5) var(--s-6);
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  .hero__eyebrow {
+    color: var(--muted);
+    margin-bottom: var(--s-4);
+  }
+  .hero__title {
+    font-size: clamp(40px, 9vw, 88px);
+    line-height: 0.98;
+    margin: 0 0 var(--s-3);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .hero__title em {
+    font-family: "Instrument Serif", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+  }
+  .hero__sub {
+    color: var(--ink-2);
+    font-size: clamp(15px, 2.2vw, 19px);
+    max-width: 36ch;
+    line-height: 1.4;
+  }
+  .hero__rule {
+    height: 1px; background: var(--hairline);
+    margin: var(--s-6) 0 0;
+  }
+  .hero__meta {
+    display: flex; justify-content: space-between;
+    padding-top: var(--s-3);
+    color: var(--muted);
+  }
+
+  /* =========================================================
+     Product grid
+     ========================================================= */
+  .grid-wrap {
+    padding: 0 var(--s-5) var(--s-7);
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--s-5) var(--s-3);
+  }
+  @media (min-width: 720px)  { .grid { grid-template-columns: repeat(3, 1fr); gap: var(--s-6) var(--s-4); } }
+  @media (min-width: 1080px) { .grid { grid-template-columns: repeat(4, 1fr); gap: var(--s-7) var(--s-5); } }
+
+  .card { position: relative; cursor: default; }
+  .card__media {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    background: var(--sw-bone);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  /* subtle vertical stripe texture so blocks read as fabric, not flat divs */
+  .card__media::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(0,0,0,0.00) 0,
+      rgba(0,0,0,0.00) 14px,
+      rgba(0,0,0,0.025) 14px,
+      rgba(0,0,0,0.025) 15px
+    );
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  /* soft vignette */
+  .card__media::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,0.18), transparent 55%),
+                radial-gradient(120% 100% at 50% 100%, rgba(0,0,0,0.10), transparent 55%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .card__tag {
+    position: absolute; left: 12px; bottom: 10px; z-index: 2;
+    color: rgba(255,255,255,0.78);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.08);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .card__media[data-light="1"] .card__tag { color: rgba(0,0,0,0.45); text-shadow: none; }
+
+  .card__like {
+    position: absolute; top: 10px; right: 10px; z-index: 3;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: grid; place-content: center;
+    transition: transform var(--transition), background var(--transition);
+  }
+  .card__like:hover { background: #fff; }
+  .card__like:active { transform: scale(0.92); }
+  .card__like svg { width: 18px; height: 18px; }
+  .heart-path { fill: none; stroke: var(--ink); stroke-width: 1.6; transition: fill 200ms ease, stroke 200ms ease; }
+  .card__like[aria-pressed="true"] .heart-path { fill: var(--accent); stroke: var(--accent); }
+  .card__like[aria-pressed="true"] { animation: heartPop 360ms cubic-bezier(.2,.7,.2,1.2); }
+  @keyframes heartPop {
+    0%   { transform: scale(1); }
+    35%  { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  .card__body {
+    padding-top: 10px;
+    display: grid;
+    gap: 2px;
+  }
+  .card__name {
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .card__meta {
+    display: flex; justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 0.03em;
+  }
+  .card__meta--price { color: var(--ink-2); }
+
+  /* =========================================================
+     Sticky bottom indicator
+     ========================================================= */
+  .stickybar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--paper) 88%, transparent);
+    backdrop-filter: saturate(160%) blur(14px);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    border-top: 1px solid var(--hairline);
+  }
+  .stickybar__inner {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .progress {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .progress__track {
+    flex: 1; height: 2px;
+    background: var(--hairline);
+    position: relative;
+    overflow: hidden;
+  }
+  .progress__fill {
+    position: absolute; inset: 0 100% 0 0;
+    background: var(--ink);
+    transition: right 400ms cubic-bezier(.4,.0,.2,1);
+  }
+  .progress__label {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .cta {
+    appearance: none;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 22px;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background var(--transition), transform var(--transition), opacity var(--transition);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .cta:hover { background: var(--accent-ink); }
+  .cta[data-ready="1"] {
+    opacity: 1;
+    pointer-events: auto;
+    background: var(--accent);
+    animation: ctaPulse 2200ms ease-in-out 1200ms infinite;
+  }
+  .cta[data-ready="1"]:hover { background: var(--accent-ink); animation: none; }
+  @keyframes ctaPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(184,87,66,0.0); }
+    50%      { box-shadow: 0 0 0 10px rgba(184,87,66,0.10); }
+  }
+  .cta svg { width: 14px; height: 14px; }
+
+  /* Hide the CTA arrow until ready */
+  .cta__arrow { transition: transform var(--transition); }
+  .cta[data-ready="1"]:hover .cta__arrow { transform: translateX(3px); }
+
+  /* =========================================================
+     Results overlay
+     ========================================================= */
+  .results {
+    position: fixed; inset: 0; z-index: 60;
+    background: var(--paper);
+    overflow: auto;
+    transform: translateY(100%);
+    transition: transform 480ms cubic-bezier(.4,.0,.2,1);
+    visibility: hidden;
+  }
+  .results[data-open="1"] { transform: translateY(0); visibility: visible; }
+  .results__inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--s-6) var(--s-5) 120px;
+  }
+  .results__top {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: var(--s-5);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: var(--s-7);
+  }
+  .results__brand { font-weight: 600; letter-spacing: 0.08em; font-size: 15px; }
+  .results__brand span { color: var(--accent); }
+  .results__close {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .results__close:hover { color: var(--ink); }
+
+  .results__head {
+    margin-bottom: var(--s-7);
+  }
+  .results__eyebrow {
+    color: var(--muted);
+    margin-bottom: var(--s-3);
+  }
+  .results__title {
+    font-size: clamp(36px, 7vw, 64px);
+    line-height: 1;
+    margin: 0 0 var(--s-3);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  .results__title em { font-family: "Instrument Serif", serif; font-style: italic; }
+  .results__sub {
+    color: var(--ink-2);
+    font-size: 17px;
+    max-width: 44ch;
+  }
+
+  .picks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-6);
+  }
+  @media (min-width: 720px) {
+    .picks { grid-template-columns: repeat(3, 1fr); gap: var(--s-5); }
+  }
+
+  .pick {
+    border-top: 1px solid var(--hairline);
+    padding-top: var(--s-4);
+  }
+  .pick__num {
+    color: var(--muted);
+    margin-bottom: var(--s-3);
+  }
+  .pick__media {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    margin-bottom: var(--s-4);
+    overflow: hidden;
+  }
+  .pick__media::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(0,0,0,0) 0, rgba(0,0,0,0) 18px,
+      rgba(0,0,0,0.03) 18px, rgba(0,0,0,0.03) 19px
+    );
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .pick__tag {
+    position: absolute; left: 14px; bottom: 12px;
+    color: rgba(255,255,255,0.78);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .pick__media[data-light="1"] .pick__tag { color: rgba(0,0,0,0.45); }
+  .pick__name {
+    font-size: 18px;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .pick__price {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--ink-2);
+    font-size: 13px;
+    margin-bottom: var(--s-3);
+  }
+  .pick__why {
+    color: var(--ink-2);
+    font-style: italic;
+    font-family: "Instrument Serif", serif;
+    font-size: 18px;
+    line-height: 1.4;
+    border-top: 1px solid var(--hairline);
+    padding-top: var(--s-3);
+  }
+
+  .results__footer {
+    margin-top: var(--s-8);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--s-4);
+  }
+  .results__footer a.link {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 18px;
+    color: var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 4px;
+    transition: color var(--transition), border-color var(--transition), gap var(--transition);
+  }
+  .results__footer a.link:hover { color: var(--accent); border-color: var(--accent); gap: 14px; }
+  .results__restart {
+    color: var(--muted);
+    font-size: 13px;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 2px;
+  }
+  .results__restart:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* =========================================================
+     Toast (subtle confirmation on like)
+     ========================================================= */
+  .toast {
+    position: fixed; left: 50%; bottom: 96px;
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 14px;
+    font-size: 12px;
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 0.05em;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 240ms ease, transform 240ms ease;
+  }
+  .toast[data-show="1"] {
+    opacity: 1; transform: translate(-50%, 0);
+  }
+
+  /* =========================================================
+     Small footer / utility
+     ========================================================= */
+  .pagefoot {
+    border-top: 1px solid var(--hairline);
+    padding: var(--s-5);
+    color: var(--muted);
+    font-size: 12px;
+    font-family: "JetBrains Mono", monospace;
+    letter-spacing: 0.04em;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+</style>
+</head>
+<body data-screen-label="01 Customer Storefront">
+
+  <!-- ========== NAV ========== -->
+  <header class="nav">
+    <div class="nav__row">
+      <div class="nav__left">
+        <button class="nav__menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M3 7h18M3 12h18M3 17h18"/>
+          </svg>
+        </button>
+      </div>
+      <a class="nav__brand" href="/">RETAIL<span>NOVA</span></a>
+      <div class="nav__right">
+        <div class="counter" id="counter" data-state="empty" aria-live="polite">
+          <span class="counter__dot"></span>
+          <span><span id="counter-n">0</span>/3 liked</span>
+        </div>
+      </div>
+    </div>
+    <nav class="chips" aria-label="Category">
+      <button class="chip" data-cat="all"   aria-pressed="true">All</button>
+      <button class="chip" data-cat="women" aria-pressed="false">Women</button>
+      <button class="chip" data-cat="men"   aria-pressed="false">Men</button>
+      <button class="chip" data-cat="home"  aria-pressed="false">Home</button>
+      <span class="chip mono" style="border-style:dashed; color:var(--muted);">SS&nbsp;26 · drop&nbsp;01</span>
+    </nav>
+  </header>
+
+  <!-- ========== HERO ========== -->
+  <section class="hero">
+    <div class="hero__eyebrow mono">SS 26 / EDIT NO. 01</div>
+    <h1 class="hero__title">Find <em>your</em> edit.</h1>
+    <p class="hero__sub">Like three pieces. We'll read your taste and pull a small selection that suits you.</p>
+    <div class="hero__rule"></div>
+    <div class="hero__meta mono">
+      <span>24 PIECES</span><span>WOMEN · MEN · HOME</span>
+    </div>
+  </section>
+
+  <!-- ========== GRID ========== -->
+  <main class="grid-wrap">
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- ========== STICKY BAR ========== -->
+  <div class="stickybar" role="status">
+    <div class="stickybar__inner">
+      <div class="progress">
+        <div class="progress__label" id="progress-label">0 / 3 — keep going</div>
+        <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+      </div>
+      <button class="cta" id="cta" data-ready="0">
+        <span>See your picks</span>
+        <svg class="cta__arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 8h10M9 4l4 4-4 4"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== RESULTS ========== -->
+  <aside class="results" id="results" aria-hidden="true">
+    <div class="results__inner">
+      <div class="results__top">
+        <a class="results__brand">RETAIL<span>NOVA</span></a>
+        <button class="results__close" id="results-close">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M4 4l8 8M12 4l-8 8"/>
+          </svg>
+          Close
+        </button>
+      </div>
+      <div class="results__head">
+        <div class="results__eyebrow mono">YOUR SELECTION · 3 LIKED</div>
+        <h2 class="results__title">Picked <em>for</em> you.</h2>
+        <p class="results__sub">Three pieces drawn from your edit — based on the textures, weights and tones you reached for.</p>
+      </div>
+      <div class="picks" id="picks"></div>
+      <div class="results__footer">
+        <a class="link" href="dashboard.html">
+          See what your class is loving
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </a>
+        <button class="results__restart" id="restart">Start over</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========== TOAST ========== -->
+  <div class="toast" id="toast">Saved to your edit</div>
+
+  <!-- ========== PAGE FOOT ========== -->
+  <footer class="pagefoot">
+    <span>RETAILNOVA · ES · FR · IT · PT</span>
+    <span>nova.eliakarl.com</span>
+  </footer>
+
+<script>
+/* =============================================================
+   RETAILNOVA — Customer page (live, API-wired)
+   ============================================================= */
+
+const SESSION_ID = crypto.randomUUID();
+const API = ""; // same-origin when deployed; set to Worker URL during dev
+
+const state = {
+  products: [],   // loaded from /api/products
+  liked: new Set(),
+  cat: "all",
+};
+
+/* ---------- Session ---------- */
+function sessionLabel() {
+  return SESSION_ID.slice(0, 8).toUpperCase();
+}
+
+/* ---------- Image helper ---------- */
+function imgUrl(image_url) {
+  // image_url stored as "images/{prefix}/{article_id}.jpg"
+  return "/" + image_url;
+}
+
+/* ---------- Card render ---------- */
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const catMap = { women: "Ladieswear", men: "Menswear", young: "Divided" };
+  const filterGroup = catMap[state.cat] || null;
+  const list = filterGroup
+    ? state.products.filter(p => p.group_name === filterGroup)
+    : state.products;
+
+  list.forEach((p, i) => {
+    const liked = state.liked.has(p.item_id);
+    const idx = String(i + 1).padStart(2, "0");
+    const el = document.createElement("article");
+    el.className = "card";
+    el.innerHTML = `
+      <div class="card__media" style="background: var(--sw-bone);">
+        <img src="${imgUrl(p.image_url)}"
+             alt="${p.name}"
+             loading="lazy"
+             style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"
+             onerror="this.style.display='none'">
+        <button class="card__like" data-id="${p.item_id}" aria-pressed="${liked}" aria-label="Like ${p.name}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="heart-path" d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"/>
+          </svg>
+        </button>
+        <span class="card__tag">N°&nbsp;${idx} · ${p.colour.toUpperCase()}</span>
+      </div>
+      <div class="card__body">
+        <div class="card__name">${p.name}</div>
+        <div class="card__meta">
+          <span>${p.product_type}</span>
+        </div>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+/* ---------- Like handling ---------- */
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".card__like");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  if (state.liked.has(id)) {
+    state.liked.delete(id);
+    btn.setAttribute("aria-pressed", "false");
+  } else {
+    if (state.liked.size >= 3) {
+      toast("You've got your three — see picks");
+      return;
+    }
+    state.liked.add(id);
+    btn.setAttribute("aria-pressed", "true");
+    apiSubmit(id, true);
+    if (state.liked.size === 3) toast("Your edit is ready");
+    else toast("Saved to your edit");
+  }
+  syncCounter();
+});
+
+/* ---------- Counter / progress / CTA ---------- */
+function syncCounter() {
+  const n = state.liked.size;
+  document.getElementById("counter-n").textContent = String(n);
+  const counter = document.getElementById("counter");
+  counter.dataset.state = n === 0 ? "empty" : n >= 3 ? "full" : "active";
+  const fill = document.getElementById("progress-fill");
+  fill.style.right = ((1 - Math.min(n, 3) / 3) * 100) + "%";
+  const label = document.getElementById("progress-label");
+  label.textContent = n >= 3 ? "Edit complete · 3 / 3" : `${n} / 3 — keep going`;
+  const cta = document.getElementById("cta");
+  cta.dataset.ready = n >= 3 ? "1" : "0";
+}
+
+document.getElementById("cta").addEventListener("click", openResults);
+
+/* ---------- Category chips ---------- */
+document.querySelectorAll(".chip[data-cat]").forEach(ch => {
+  ch.addEventListener("click", () => {
+    document.querySelectorAll(".chip[data-cat]").forEach(c => c.setAttribute("aria-pressed", "false"));
+    ch.setAttribute("aria-pressed", "true");
+    state.cat = ch.dataset.cat;
+    renderGrid();
+  });
+});
+
+/* ---------- Results ---------- */
+function openResults() {
+  const r = document.getElementById("results");
+  r.setAttribute("data-open", "1");
+  r.setAttribute("aria-hidden", "false");
+  renderPicks();
+}
+function closeResults() {
+  const r = document.getElementById("results");
+  r.removeAttribute("data-open");
+  r.setAttribute("aria-hidden", "true");
+}
+document.getElementById("results-close").addEventListener("click", closeResults);
+document.getElementById("restart").addEventListener("click", () => {
+  state.liked.clear();
+  document.querySelectorAll(".card__like").forEach(b => b.setAttribute("aria-pressed", "false"));
+  syncCounter();
+  closeResults();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ---------- "Why" copy — generated from item metadata ---------- */
+const WHY = {
+  "Dress":         ["The silhouette echoes the drape you reached for.", "Same relaxed fall as your liked pieces."],
+  "Trousers":      ["Tailored language, consistent with your edit.", "Same clean line as the pieces you saved."],
+  "Sweater":       ["Knit register, in the weight you gravitated toward.", "Sits in the same tactile family."],
+  "Hoodie":        ["Carries the casual ease of your selection.", "Same relaxed layer — one step warmer."],
+  "T-shirt":       ["A foundation piece in the tone you're building.", "Quiet base, consistent with your picks."],
+  "Shirt":         ["Same crisp hand as the pieces you liked.", "Cotton-on-cotton — extends your edit."],
+  "Jacket":        ["The outer layer your edit was reaching for.", "Finishes the silhouette you started."],
+  "Coat":          ["A statement layer in the weight you chose.", "Same quiet authority as your selection."],
+  "Blouse":        ["Lighter, in the same elevated register.", "Same considered detail as your edit."],
+  "Vest top":      ["A stripped-back note in your palette.", "Carries the lightness of your selection."],
+};
+
+function whyText(pick) {
+  const opts = WHY[pick.product_type] || ["Picked to complete your edit.", "A considered addition to your selection."];
+  return opts[Math.floor(Math.random() * opts.length)];
+}
+
+async function renderPicks() {
+  const wrap = document.getElementById("picks");
+  wrap.innerHTML = `<div style="grid-column:1/-1;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.06em;">Reading your edit…</div>`;
+
+  const likedIds = [...state.liked];
+  try {
+    const res = await fetch(`${API}/api/recommend`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESSION_ID, liked_ids: likedIds }),
+    });
+    const { picks } = await res.json();
+
+    wrap.innerHTML = "";
+    picks.forEach((p, i) => {
+      const num = String(i + 1).padStart(2, "0");
+      const el = document.createElement("article");
+      el.className = "pick";
+      el.innerHTML = `
+        <div class="pick__num mono">PICK · ${num}</div>
+        <div class="pick__media" style="background:var(--sw-bone);">
+          <img src="${imgUrl(p.image_url)}"
+               alt="${p.name}"
+               style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"
+               onerror="this.style.display='none'">
+          <span class="pick__tag">${p.colour.toUpperCase()}</span>
+        </div>
+        <div class="pick__name">${p.name}</div>
+        <div class="pick__price">${p.product_type} · ${p.group_name}</div>
+        <div class="pick__why">${whyText(p)}</div>
+      `;
+      wrap.appendChild(el);
+    });
+  } catch (e) {
+    wrap.innerHTML = `<div style="color:var(--muted);font-size:13px;">Could not load picks — check your connection.</div>`;
+  }
+}
+
+/* ---------- Toast ---------- */
+let toastTimer = null;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.setAttribute("data-show", "1");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.removeAttribute("data-show"), 1400);
+}
+
+/* ---------- API calls ---------- */
+async function apiSubmit(productId, liked) {
+  try {
+    await fetch(`${API}/api/submit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESSION_ID, product_id: productId, liked }),
+    });
+  } catch (e) { /* offline — fail silently */ }
+}
+
+/* ---------- Load products from API, then render ---------- */
+async function init() {
+  // Update hero counter placeholder
+  document.getElementById("counter-n").textContent = "0";
+
+  try {
+    const res = await fetch(`${API}/api/products?limit=24`);
+    const { products } = await res.json();
+    state.products = products;
+    // Update hero meta count
+    const meta = document.querySelector(".hero__meta span");
+    if (meta) meta.textContent = products.length + " PIECES";
+  } catch (e) {
+    // Fallback: show empty state
+    document.getElementById("grid").innerHTML =
+      `<p style="color:var(--muted);grid-column:1/-1;font-size:13px;">Could not load catalogue.</p>`;
+    return;
+  }
+
+  renderGrid();
+  syncCounter();
+}
+
+init();
+</script>
+</body>
+</html>

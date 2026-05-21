@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1920" />
+<title>RETAILNOVA — Live · Class edit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper:       #F6F2EA;
+    --paper-2:     #EFEADF;
+    --ink:         #1A1714;
+    --ink-2:       #3A332C;
+    --muted:       #8A847C;
+    --hairline:    #E5DFD3;
+    --accent:      #B85742;
+    --accent-ink:  #8E3F2E;
+
+    --sw-bone:#E6DECC; --sw-ivory:#ECE4D2; --sw-sand:#D2C0A2; --sw-camel:#B59574;
+    --sw-stone:#B0A99C; --sw-oatmeal:#C4B89E; --sw-sage:#9CA690; --sw-olive:#7E7A55;
+    --sw-slate:#5E6063; --sw-charcoal:#3B3733; --sw-espresso:#3F2E22; --sw-rust:#A85A40;
+    --sw-clay:#C58B6C; --sw-ash:#A6A097; --sw-natural:#C9B894; --sw-wax:#E9D8A8;
+  }
+
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; }
+  body {
+    font-family: "Instrument Sans", system-ui, sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 0.04em; }
+  .serif-it { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; }
+
+  /* ---- Stage: 1920x1080, scaled to viewport ---- */
+  .stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1920px; height: 1080px;
+    transform: translate(-50%, -50%) scale(var(--scale, 1));
+    transform-origin: center center;
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  /* ---- Top bar ---- */
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 26px 48px 18px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .topbar__left  { display: flex; align-items: center; gap: 18px; }
+  .topbar__right { display: flex; justify-content: flex-end; align-items: center; gap: 24px; }
+
+  .brand { font-weight: 600; letter-spacing: 0.16em; font-size: 17px; }
+  .brand span { color: var(--accent); }
+
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--ink-2);
+    letter-spacing: 0.08em;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(184,87,66,0.6);
+    animation: pulse 1.8s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(184,87,66,0.55); }
+    70%  { box-shadow: 0 0 0 12px rgba(184,87,66,0); }
+    100% { box-shadow: 0 0 0 0 rgba(184,87,66,0); }
+  }
+
+  .ribbon {
+    text-align: center;
+  }
+  .ribbon__sub  { color: var(--muted); font-size: 12px; letter-spacing: 0.18em; }
+  .ribbon__main {
+    font-size: 22px;
+    letter-spacing: 0.02em;
+    margin-top: 2px;
+  }
+  .ribbon__main em { font-family: "Instrument Serif", serif; font-style: italic; }
+
+  .clock { color: var(--ink-2); font-size: 12px; letter-spacing: 0.08em; }
+  .session {
+    color: var(--muted); font-size: 12px; letter-spacing: 0.08em;
+  }
+  .session b { color: var(--ink); font-weight: 500; }
+
+  /* ---- Layout ---- */
+  .columns {
+    display: grid;
+    grid-template-columns: 35% 40% 25%;
+    height: calc(1080px - 84px);
+  }
+  .col {
+    padding: 32px 36px;
+    border-right: 1px solid var(--hairline);
+    overflow: hidden;
+    display: flex; flex-direction: column; gap: 24px;
+  }
+  .col:last-child { border-right: 0; }
+
+  .col__head {
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .col__title {
+    font-size: 28px;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    font-weight: 400;
+  }
+  .col__title em { font-family: "Instrument Serif", serif; font-style: italic; }
+  .col__sub { color: var(--muted); font-size: 12px; letter-spacing: 0.1em; }
+
+  /* =========================================================
+     LEFT — live feed
+     ========================================================= */
+  .feed { display: flex; flex-direction: column; gap: 0; flex: 1; min-height: 0; overflow: hidden; position: relative; }
+  .feed::after {
+    content: "";
+    position: absolute; left: 0; right: 0; bottom: 0; height: 80px;
+    background: linear-gradient(transparent, var(--paper));
+    pointer-events: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 16px;
+    padding: 14px 0;
+    align-items: center;
+    border-bottom: 1px solid var(--hairline);
+    animation: rowIn 540ms cubic-bezier(.2,.7,.2,1);
+  }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .row__thumb {
+    width: 64px; height: 80px;
+    position: relative;
+    overflow: hidden;
+    background: var(--sw-bone);
+  }
+  .row__thumb::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 6px, rgba(0,0,0,0.03) 6px, rgba(0,0,0,0.03) 7px);
+    mix-blend-mode: multiply;
+  }
+  .row__name { font-size: 16px; line-height: 1.25; }
+  .row__meta { color: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.06em; margin-top: 4px; }
+  .row__meta b { color: var(--ink-2); font-weight: 500; }
+  .row__time { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; white-space: nowrap; }
+  .row__heart {
+    display: inline-block; width: 9px; height: 9px;
+    border-radius: 50%; background: var(--accent);
+    margin-right: 6px; vertical-align: middle;
+  }
+
+  /* =========================================================
+     CENTER — trending grid
+     ========================================================= */
+  .trend {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+  .tcard {
+    position: relative;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    background: var(--paper-2);
+  }
+  .tcard__media {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    background: var(--sw-bone);
+    flex: 1;
+  }
+  .tcard__media::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 10px, rgba(0,0,0,0.025) 10px, rgba(0,0,0,0.025) 11px);
+    mix-blend-mode: multiply;
+  }
+  .tcard__rank {
+    position: absolute; left: 10px; top: 8px; z-index: 2;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.85);
+  }
+  .tcard__media[data-light="1"] .tcard__rank { color: rgba(0,0,0,0.55); }
+  .tcard__likes {
+    position: absolute; right: 10px; bottom: 10px; z-index: 2;
+    background: rgba(246,242,234,0.94);
+    color: var(--ink);
+    padding: 6px 10px 6px 8px;
+    border-radius: 999px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tcard__likes b { font-weight: 500; color: var(--accent); }
+  .tcard__heart { width: 11px; height: 11px; }
+  .tcard__body {
+    padding: 10px 12px 14px;
+    background: var(--paper);
+    border-top: 1px solid var(--hairline);
+  }
+  .tcard__name { font-size: 14px; line-height: 1.2; }
+  .tcard__meta { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); margin-top: 2px; letter-spacing: 0.04em; display:flex; justify-content: space-between; }
+
+  .clusters {
+    border-top: 1px solid var(--hairline);
+    padding-top: 18px;
+    display: flex; align-items: baseline; gap: 14px;
+  }
+  .clusters__lbl { color: var(--muted); font-size: 11px; letter-spacing: 0.18em; white-space: nowrap; }
+  .clusters__txt {
+    font-family: "Instrument Serif", serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--ink);
+    line-height: 1.2;
+    transition: opacity 420ms ease;
+  }
+
+  /* =========================================================
+     RIGHT — stats
+     ========================================================= */
+  .stat-block { border-bottom: 1px solid var(--hairline); padding-bottom: 24px; }
+  .stat-block:last-child { border-bottom: 0; }
+
+  .bigstat__label { color: var(--muted); font-size: 12px; letter-spacing: 0.18em; }
+  .bigstat__value {
+    font-family: "Instrument Sans", sans-serif;
+    font-size: 96px;
+    line-height: 1;
+    margin: 12px 0 6px;
+    letter-spacing: -0.04em;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .bigstat__delta {
+    font-family: "JetBrains Mono", monospace;
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  .regions { display: grid; gap: 10px; margin-top: 14px; }
+  .region {
+    display: grid;
+    grid-template-columns: 80px 1fr 56px;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .region__name { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-2); letter-spacing: 0.06em; }
+  .region__bar { height: 6px; background: var(--hairline); position: relative; overflow: hidden; }
+  .region__fill { position: absolute; inset: 0 100% 0 0; background: var(--ink); transition: right 700ms cubic-bezier(.4,0,.2,1); }
+  .region:nth-child(1) .region__fill { background: #2A2622; }
+  .region:nth-child(2) .region__fill { background: #5A5249; }
+  .region:nth-child(3) .region__fill { background: #877E72; }
+  .region:nth-child(4) .region__fill { background: var(--accent); }
+  .region__pct { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); text-align: right; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+  .gauge {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 18px;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .gauge__svg { width: 110px; height: 110px; }
+  .gauge__track { fill: none; stroke: var(--hairline); stroke-width: 8; }
+  .gauge__arc   { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray 700ms cubic-bezier(.4,0,.2,1); }
+  .gauge__val {
+    font-family: "Instrument Sans", sans-serif;
+    font-size: 32px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+    fill: var(--ink);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .gauge__valsub {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 9px;
+    text-anchor: middle;
+    fill: var(--muted);
+    letter-spacing: 0.08em;
+  }
+  .gauge__txt p { margin: 0; }
+  .gauge__txt .lbl { color: var(--muted); font-size: 11px; letter-spacing: 0.14em; }
+  .gauge__txt .desc { color: var(--ink-2); font-size: 13px; line-height: 1.4; margin-top: 6px; }
+
+  .col__foot {
+    margin-top: auto;
+    padding-top: 18px;
+    border-top: 1px solid var(--hairline);
+    display: flex; justify-content: space-between; align-items: end;
+  }
+  .col__foot .brand { font-size: 22px; letter-spacing: 0.18em; }
+  .col__foot .url { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+
+  /* Quiet ticking line under everything */
+  .ticker {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    height: 28px;
+    border-top: 1px solid var(--hairline);
+    background: var(--paper);
+    display: flex; align-items: center;
+    overflow: hidden;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .ticker__inner {
+    display: inline-flex; gap: 48px;
+    padding-left: 100%;
+    animation: tickerScroll 60s linear infinite;
+    white-space: nowrap;
+  }
+  @keyframes tickerScroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+  .ticker__inner b { color: var(--ink); font-weight: 500; }
+  .ticker__inner .sep { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage" data-screen-label="02 Live Dashboard">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="brand">RETAIL<span>NOVA</span></a>
+      <span class="live-pill"><span class="live-dot"></span>LIVE · POLLING 3s</span>
+    </div>
+    <div class="ribbon">
+      <div class="ribbon__sub mono">CLASS DEMO · SS&nbsp;26 / EDIT NO.&nbsp;01</div>
+      <div class="ribbon__main">Live picks <em>from</em> your class</div>
+    </div>
+    <div class="topbar__right">
+      <div class="session mono">SESSION <b id="session-id">NOVA-7C3A</b></div>
+      <div class="clock mono" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <div class="columns">
+
+    <!-- ============ LEFT — feed ============ -->
+    <section class="col" id="col-feed">
+      <div class="col__head">
+        <h2 class="col__title">Live <em>activity</em></h2>
+        <div class="col__sub mono">NEWEST FIRST · STREAM</div>
+      </div>
+      <div class="feed" id="feed"></div>
+    </section>
+
+    <!-- ============ CENTER — trending ============ -->
+    <section class="col" id="col-trend">
+      <div class="col__head">
+        <h2 class="col__title">Trending <em>now</em></h2>
+        <div class="col__sub mono">TOP 6 · ALL REGIONS</div>
+      </div>
+      <div class="trend" id="trend"></div>
+      <div class="clusters">
+        <div class="clusters__lbl mono">AI CLUSTERS DETECTED</div>
+        <div class="clusters__txt" id="clusters">Reading the room…</div>
+      </div>
+    </section>
+
+    <!-- ============ RIGHT — stats ============ -->
+    <section class="col" id="col-stats">
+      <div class="col__head">
+        <h2 class="col__title">Live <em>signal</em></h2>
+        <div class="col__sub mono">REAL-TIME</div>
+      </div>
+
+      <div class="stat-block">
+        <div class="bigstat__label mono">TOTAL LIKES</div>
+        <div class="bigstat__value" id="total-likes">0</div>
+        <div class="bigstat__delta mono">▲ <span id="delta-likes">0</span> in last 30s</div>
+      </div>
+
+      <div class="stat-block">
+        <div class="bigstat__label mono">BY CATEGORY</div>
+        <div class="regions" id="regions">
+          <div class="region"><span class="region__name">SPAIN</span><div class="region__bar"><div class="region__fill" style="right:100%"></div></div><span class="region__pct">0%</span></div>
+          <div class="region"><span class="region__name">FRANCE</span><div class="region__bar"><div class="region__fill" style="right:100%"></div></div><span class="region__pct">0%</span></div>
+          <div class="region"><span class="region__name">ITALY</span><div class="region__bar"><div class="region__fill" style="right:100%"></div></div><span class="region__pct">0%</span></div>
+          <div class="region"><span class="region__name">PORTUGAL</span><div class="region__bar"><div class="region__fill" style="right:100%"></div></div><span class="region__pct">0%</span></div>
+        </div>
+      </div>
+
+      <div class="stat-block">
+        <div class="bigstat__label mono">RECOMMENDATION ENGINE</div>
+        <div class="gauge">
+          <svg class="gauge__svg" viewBox="0 0 120 120">
+            <circle class="gauge__track" cx="60" cy="60" r="48"/>
+            <circle class="gauge__arc"   cx="60" cy="60" r="48"
+                    transform="rotate(-90 60 60)"
+                    stroke-dasharray="0 301.6"
+                    id="gauge-arc"/>
+            <text class="gauge__val" x="60" y="58" id="gauge-val">0%</text>
+            <text class="gauge__valsub" x="60" y="78">CONFIDENCE</text>
+          </svg>
+          <div class="gauge__txt">
+            <p class="lbl mono">ACCURACY · MOCK</p>
+            <p class="desc">Tag-overlap match score across the 3-item edit and the live recommendation set.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col__foot">
+        <span class="brand">RETAIL<span>NOVA</span></span>
+        <span class="url mono">nova.eliakarl.com</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ TICKER ============ -->
+  <div class="ticker">
+    <div class="ticker__inner" id="ticker">
+      <span><b>RETAILNOVA</b> · ES · FR · IT · PT</span>
+      <span class="sep">/</span>
+      <span>148 STORES</span>
+      <span class="sep">/</span>
+      <span>€890M FY25</span>
+      <span class="sep">/</span>
+      <span>SS&nbsp;26 EDIT&nbsp;01</span>
+      <span class="sep">/</span>
+      <span>RECOMMENDATION ENGINE · CONTENT-BASED · v0.3</span>
+      <span class="sep">/</span>
+      <span>NOVA.ELIAKARL.COM</span>
+      <span class="sep">/</span>
+      <span><b>RETAILNOVA</b> · ES · FR · IT · PT</span>
+      <span class="sep">/</span>
+      <span>148 STORES</span>
+      <span class="sep">/</span>
+      <span>€890M FY25</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =============================================================
+   Stage scale — fit 1920x1080 into any viewport
+   ============================================================= */
+(function scaleStage() {
+  const stage = document.getElementById("stage");
+  function fit() {
+    const sx = window.innerWidth  / 1920;
+    const sy = window.innerHeight / 1080;
+    stage.style.setProperty("--scale", Math.min(sx, sy).toString());
+  }
+  fit();
+  window.addEventListener("resize", fit);
+})();
+
+/* =============================================================
+   Config
+   ============================================================= */
+const API = "";  // same-origin when deployed
+
+const CLUSTER_LINES = [
+  "Trending: oversized outerwear, warm neutrals.",
+  "Tactile season — bouclé and linen leading.",
+  "A quiet shift toward layered knitwear.",
+  "Reading: tailored trousers + soft cashmere combinations.",
+  "Strong signal on Mediterranean clay tones.",
+  "Editorial neutrals dominant across all regions.",
+  "Outerwear weighting up — wool topcoat clusters.",
+  "Linen on linen — warm-weather edits forming.",
+  "Italian leather and rust tones grouping together.",
+  "Content-based vectors converging on earthy mid-layers."
+];
+
+const CAT_LABELS = ["LADIESWEAR", "MENSWEAR", "DIVIDED", "OTHER"];
+
+/* =============================================================
+   State
+   ============================================================= */
+const state = {
+  feedItems:   [],      // [{session_id, item_id, created_at, name, product_type, group_name, colour, image_url}]
+  trendItems:  [],      // [{item_id, name, product_type, group_name, colour, image_url, like_count}]
+  total:       0,
+  lastSeenAt:  null,    // ISO string of newest seen created_at
+  recent30s:   [],      // ms timestamps of new likes within window
+  cats:        { Ladieswear: 0, Menswear: 0, Divided: 0, Other: 0 },
+  startedAt:   Date.now(),
+};
+
+/* =============================================================
+   Helpers
+   ============================================================= */
+function parseTs(dtStr) {
+  // SQLite datetime('now') returns "YYYY-MM-DD HH:MM:SS" UTC
+  return new Date(dtStr.replace(" ", "T") + "Z").getTime();
+}
+
+function fmtTime(tsMs) {
+  const diff = Math.floor((Date.now() - tsMs) / 1000);
+  if (diff < 2)  return "just now";
+  if (diff < 60) return diff + "s ago";
+  return Math.floor(diff / 60) + "m ago";
+}
+
+/* =============================================================
+   API fetch
+   ============================================================= */
+async function fetchData() {
+  try {
+    const [feedRes, trendRes] = await Promise.all([
+      fetch(API + "/api/feed?limit=12"),
+      fetch(API + "/api/trending?limit=6"),
+    ]);
+    const { feed }     = await feedRes.json();
+    const { trending } = await trendRes.json();
+
+    // Accumulate new items into running totals
+    const newItems = state.lastSeenAt
+      ? (feed || []).filter(item => item.created_at > state.lastSeenAt)
+      : (feed || []);
+
+    if (feed && feed.length > 0) state.lastSeenAt = feed[0].created_at;
+
+    const now = Date.now();
+    newItems.forEach(item => {
+      state.total++;
+      state.recent30s.push(now);
+      const g = item.group_name || "";
+      const key = ["Ladieswear","Menswear","Divided"].includes(g) ? g : "Other";
+      state.cats[key]++;
+    });
+
+    state.feedItems  = feed  || [];
+    state.trendItems = trending || [];
+  } catch (e) {
+    // Silently swallow — dashboard stays on last good data
+  }
+}
+
+/* =============================================================
+   Render: feed
+   ============================================================= */
+function renderFeed() {
+  const feedEl = document.getElementById("feed");
+  if (!state.feedItems.length) {
+    feedEl.innerHTML = `<div style="padding:32px 0;color:var(--muted);font-size:13px;letter-spacing:0.1em;" class="mono">WAITING FOR ACTIVITY…</div>`;
+    return;
+  }
+
+  const slice    = state.feedItems.slice(0, 10);
+  const firstKey = slice[0].created_at + ":" + slice[0].item_id;
+
+  if (feedEl.firstChild?.dataset?.key === firstKey) {
+    // Just refresh timestamps
+    [...feedEl.children].forEach((row, i) => {
+      const item = slice[i];
+      if (!item) return;
+      const t = row.querySelector(".row__time");
+      if (t) t.textContent = fmtTime(parseTs(item.created_at));
+    });
+    return;
+  }
+
+  feedEl.innerHTML = "";
+  slice.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.key = item.created_at + ":" + item.item_id;
+    row.innerHTML = `
+      <div class="row__thumb">
+        <img src="/${item.image_url}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentNode.style.background='var(--sw-bone)';this.style.display='none'">
+      </div>
+      <div>
+        <div class="row__name">${item.name}</div>
+        <div class="row__meta"><span class="row__heart"></span><b>${item.group_name || item.product_type}</b> · ${item.colour || ""}</div>
+      </div>
+      <div class="row__time">${fmtTime(parseTs(item.created_at))}</div>
+    `;
+    feedEl.appendChild(row);
+  });
+}
+
+/* =============================================================
+   Render: trending
+   ============================================================= */
+function renderTrend() {
+  const trend = document.getElementById("trend");
+  if (!state.trendItems.length) {
+    trend.innerHTML = `<div style="padding:32px 0;color:var(--muted);font-size:13px;letter-spacing:0.1em;grid-column:1/-1;" class="mono">WAITING FOR LIKES…</div>`;
+    return;
+  }
+
+  const sig = state.trendItems.map(p => p.item_id).join(",");
+  if (trend.dataset.sig === sig) {
+    state.trendItems.forEach(p => {
+      const el = trend.querySelector(`[data-count="${p.item_id}"]`);
+      if (el) el.textContent = p.like_count;
+    });
+    return;
+  }
+
+  trend.dataset.sig = sig;
+  trend.innerHTML = "";
+  state.trendItems.forEach((p, i) => {
+    const card = document.createElement("article");
+    card.className = "tcard";
+    card.innerHTML = `
+      <div class="tcard__media" style="position:relative;">
+        <img src="/${p.image_url}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.parentNode.style.background='var(--sw-bone)';this.style.display='none'">
+        <span class="tcard__rank">N°&nbsp;${String(i + 1).padStart(2, "0")}</span>
+        <span class="tcard__likes">
+          <svg class="tcard__heart" viewBox="0 0 24 24" fill="#B85742"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"/></svg>
+          <b data-count="${p.item_id}">${p.like_count}</b>
+        </span>
+      </div>
+      <div class="tcard__body">
+        <div class="tcard__name">${p.name}</div>
+        <div class="tcard__meta"><span>${p.product_type || p.group_name || ""}</span><span>${p.colour || ""}</span></div>
+      </div>
+    `;
+    trend.appendChild(card);
+  });
+}
+
+/* =============================================================
+   Render: stats
+   ============================================================= */
+function renderStats() {
+  document.getElementById("total-likes").textContent = String(state.total);
+
+  const cutoff = Date.now() - 30000;
+  state.recent30s = state.recent30s.filter(t => t > cutoff);
+  document.getElementById("delta-likes").textContent = String(state.recent30s.length);
+
+  // Category bars
+  const catTotal = Math.max(1, Object.values(state.cats).reduce((a, b) => a + b, 0));
+  const catKeys  = ["Ladieswear", "Menswear", "Divided", "Other"];
+  const regs = document.querySelectorAll("#regions .region");
+  catKeys.forEach((key, i) => {
+    if (!regs[i]) return;
+    const pct = (state.cats[key] / catTotal) * 100;
+    regs[i].querySelector(".region__name").textContent = CAT_LABELS[i];
+    regs[i].querySelector(".region__fill").style.right = (100 - pct) + "%";
+    regs[i].querySelector(".region__pct").textContent  = Math.round(pct) + "%";
+  });
+
+  // Gauge — oscillates around 84–92% (decorative AI confidence signal)
+  const t   = (Date.now() - state.startedAt) / 1000;
+  const acc = 0.86 + 0.04 * Math.sin(t / 7);
+  const C   = 2 * Math.PI * 48;
+  document.getElementById("gauge-arc").setAttribute("stroke-dasharray", `${acc * C} ${C - acc * C}`);
+  document.getElementById("gauge-val").textContent = Math.round(acc * 100) + "%";
+}
+
+/* =============================================================
+   Clusters + clock
+   ============================================================= */
+let clusterIdx = 0;
+function rotateClusters() {
+  const el = document.getElementById("clusters");
+  el.style.opacity = "0";
+  setTimeout(() => {
+    el.textContent = CLUSTER_LINES[clusterIdx % CLUSTER_LINES.length];
+    el.style.opacity = "1";
+    clusterIdx++;
+  }, 420);
+}
+
+function clockTick() {
+  const d   = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  document.getElementById("clock").textContent =
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} CET`;
+}
+
+/* =============================================================
+   Init
+   ============================================================= */
+fetchData().then(() => {
+  renderFeed();
+  renderTrend();
+  renderStats();
+});
+rotateClusters();
+clockTick();
+
+setInterval(clockTick, 1000);
+setInterval(async () => {
+  await fetchData();
+  renderFeed();
+  renderTrend();
+  renderStats();
+}, 3000);
+setInterval(() => { renderFeed(); renderStats(); }, 1000);  // timestamp refresh
+setInterval(rotateClusters, 10000);
+</script>
+</body>
+</html>
