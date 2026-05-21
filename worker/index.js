@@ -60,16 +60,21 @@ export default {
    GET /api/products?limit=24&cat=all|women|men
    Returns a random selection of items for the storefront grid.
 ---------------------------------------------------------------- */
+const EXCLUDED_TYPES = [
+  "Bra", "Underwear bottom", "Underwear Tights", "Underwear body",
+  "Bikini top", "Swimwear bottom", "Swimsuit", "Bodysuit",
+];
+
 async function handleProducts(url, env) {
   const limit = Math.min(parseInt(url.searchParams.get("limit") || "24"), 48);
   const cat = url.searchParams.get("cat") || "all";
 
+  const exclusions = EXCLUDED_TYPES.map(() => "?").join(",");
   let query = `SELECT item_id, name, product_type, group_name, colour, image_url
-               FROM items`;
-  const params = [];
+               FROM items WHERE product_type NOT IN (${exclusions})`;
+  const params = [...EXCLUDED_TYPES];
 
   if (cat !== "all") {
-    // map URL param to DB group_name values
     const groupMap = {
       women: "Ladieswear",
       men:   "Menswear",
@@ -77,12 +82,11 @@ async function handleProducts(url, env) {
     };
     const group = groupMap[cat.toLowerCase()];
     if (group) {
-      query += " WHERE group_name = ?";
+      query += " AND group_name = ?";
       params.push(group);
     }
   }
 
-  // Random sample — D1 doesn't have TABLESAMPLE, ORDER BY RANDOM() is fine at 10k rows
   query += ` ORDER BY RANDOM() LIMIT ?`;
   params.push(limit);
 
@@ -173,15 +177,17 @@ async function handleRecommend(request, env) {
 async function handleFeed(url, env) {
   const limit = Math.min(parseInt(url.searchParams.get("limit") || "12"), 30);
 
+  const exclusions = EXCLUDED_TYPES.map(() => "?").join(",");
   const result = await env.DB.prepare(
     `SELECT s.session_id, s.item_id, s.created_at,
             i.name, i.product_type, i.group_name, i.colour, i.image_url
      FROM submissions s
      JOIN items i ON i.item_id = s.item_id
      WHERE s.liked = 1
+       AND i.product_type NOT IN (${exclusions})
      ORDER BY s.id DESC
      LIMIT ?`
-  ).bind(limit).all();
+  ).bind(...EXCLUDED_TYPES, limit).all();
 
   return json({ feed: result.results });
 }
@@ -193,6 +199,7 @@ async function handleFeed(url, env) {
 async function handleTrending(url, env) {
   const limit = Math.min(parseInt(url.searchParams.get("limit") || "6"), 12);
 
+  const exclusions = EXCLUDED_TYPES.map(() => "?").join(",");
   const result = await env.DB.prepare(
     `SELECT i.item_id, i.name, i.product_type, i.group_name, i.colour, i.image_url,
             COUNT(*) as like_count
@@ -200,10 +207,11 @@ async function handleTrending(url, env) {
      JOIN items i ON i.item_id = s.item_id
      WHERE s.liked = 1
        AND s.created_at >= datetime('now', '-2 hours')
+       AND i.product_type NOT IN (${exclusions})
      GROUP BY i.item_id
      ORDER BY like_count DESC
      LIMIT ?`
-  ).bind(limit).all();
+  ).bind(...EXCLUDED_TYPES, limit).all();
 
   return json({ trending: result.results });
 }
