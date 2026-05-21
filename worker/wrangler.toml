@@ -5,4 +5,4 @@ compatibility_date = "2024-01-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "retailnova"
-database_id = "PLACEHOLDER"  # filled in after `wrangler d1 create retailnova`
+database_id = "b275a195-3452-4d01-be95-b293a2dcedea"
