@@ -23,6 +23,9 @@ sentence_transformers_cache/
 *.db
 *.sqlite
 
+# Product images (deployed to Cloudflare Pages, not stored in git)
+pages/images/
+
 # Cloudflare
 .wrangler/
 node_modules/
